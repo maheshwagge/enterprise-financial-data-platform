@@ -78,6 +78,7 @@ def test_production_environment(config_dir: Path) -> None:
 
     assert settings.application.environment == "production"
     assert not settings.application.debug
+    assert settings.logging.format == "json"
 
 
 def test_unsupported_environment(config_dir: Path) -> None:
@@ -224,23 +225,105 @@ def test_environment_mapping() -> None:
     }
 
 
-def test_unknown_environment_variable_is_ignored() -> None:
-    assert environment_to_config(
-        {"UNRELATED_VARIABLE": "value"}
-    ) == {}
-
-
-def test_empty_endpoint_becomes_none() -> None:
+def test_logging_environment_mapping() -> None:
     result = environment_to_config(
-        {"S3_ENDPOINT_URL": ""}
+        {
+            "LOG_FORMAT": "json",
+            "LOG_CONSOLE_ENABLED": "false",
+            "LOG_FILE_ENABLED": "true",
+            "LOG_FILE_PATH": "logs/custom.log",
+            "LOG_MAX_BYTES": "2048",
+            "LOG_BACKUP_COUNT": "3",
+            "LOG_INCLUDE_EXCEPTION_FRAMES": "true",
+        }
     )
 
     assert result == {
-        "object_storage": {"endpoint_url": None}
+        "logging": {
+            "format": "json",
+            "console_enabled": "false",
+            "file_enabled": "true",
+            "file_path": "logs/custom.log",
+            "max_bytes": "2048",
+            "backup_count": "3",
+            "include_exception_frames": "true",
+        }
     }
 
 
+def test_logging_environment_overrides_yaml(
+    config_dir: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("LOG_FORMAT", "json")
+    monkeypatch.setenv("LOG_FILE_ENABLED", "false")
+
+    settings = load_settings(config_dir, "development")
+
+    assert settings.logging.format == "json"
+    assert not settings.logging.file_enabled
+
+
+def test_unknown_environment_variable_is_ignored() -> None:
+    assert environment_to_config({"UNRELATED_VARIABLE": "value"}) == {}
+
+
+def test_empty_endpoint_becomes_none() -> None:
+    result = environment_to_config({"S3_ENDPOINT_URL": ""})
+
+    assert result == {"object_storage": {"endpoint_url": None}}
+
+
 def test_none_environment_value_is_ignored() -> None:
-    assert environment_to_config(
-        {"MYSQL_HOST": None}
-    ) == {}
+    assert environment_to_config({"MYSQL_HOST": None}) == {}
+
+
+def test_development_logging_configuration(
+    config_dir: Path,
+) -> None:
+    settings = load_settings(
+        config_dir,
+        "development",
+    )
+
+    assert settings.logging.format == "console"
+    assert settings.logging.file_enabled
+
+
+def test_production_logging_configuration(
+    config_dir: Path,
+) -> None:
+    settings = load_settings(
+        config_dir,
+        "production",
+    )
+
+    assert settings.logging.format == "json"
+    assert not settings.logging.file_enabled
+
+
+def test_logging_environment_override(
+    config_dir: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv(
+        "LOG_FORMAT",
+        "json",
+    )
+
+    settings = load_settings(config_dir)
+
+    assert settings.logging.format == "json"
+
+
+def test_invalid_logging_environment_override(
+    config_dir: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv(
+        "LOG_FORMAT",
+        "invalid",
+    )
+
+    with pytest.raises(ConfigurationValidationError):
+        load_settings(config_dir)

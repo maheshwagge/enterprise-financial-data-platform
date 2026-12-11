@@ -52,3 +52,12 @@ monitoring:
   metrics_enabled: true
   metrics_port: 9090
   health_check_interval_seconds: 30
+
+logging:
+  format: console
+  console_enabled: true
+  file_enabled: false
+  file_path: logs/efdeip.log
+  max_bytes: 10485760
+  backup_count: 5
+  include_exception_frames: false

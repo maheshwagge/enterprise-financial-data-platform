@@ -141,6 +141,88 @@ Local environment files must never be committed to Git. Actual service configura
 
 Module 2.1 initializes the repository, Python package and command-line interface. No external infrastructure deployment or financial data processing is included in this module.
 
+## Configuration Management
+
+EFDEIP uses strongly typed Pydantic configuration models
+and environment-specific YAML files.
+
+### Supported Environments
+
+- development
+- staging
+- production
+
+### Configuration Precedence
+
+1. Explicit runtime overrides
+2. Operating system environment variables
+3. Local .env file (development only)
+4. Environment-specific YAML
+5. Base YAML
+6. Model defaults
+
+### Validate Application Configuration
+
+python -m efdeip config --env development
+
+### Validate Pipeline Configuration
+
+python -m efdeip pipeline-config --file configs/pipelines/transactions.yaml
+
+### Security
+
+- Never commit .env files containing credentials.
+- Secrets are represented using Pydantic SecretStr.
+- Production configuration requires encrypted transport.
+- Production secrets will be managed through cloud infrastructure.
+- Configuration validation does not verify service connectivity.
+
+## Structured Logging
+
+EFDEIP uses structlog integrated with standard Python logging.
+
+### Features
+
+- Structured JSON logging
+- Human-readable development logs
+- UTC timestamps
+- Correlation IDs
+- Pipeline run IDs
+- Batch-level context
+- Context-local execution metadata
+- Recursive sensitive-data redaction
+- Sanitized exception logging
+- Execution timing
+- Rotating local log files
+
+### Logging Configuration
+
+Logging settings are defined in:
+
+- configs/base.yaml
+- configs/environments/development.yaml
+- configs/environments/staging.yaml
+- configs/environments/production.yaml
+
+The application log level is controlled through LOG_LEVEL.
+
+### Run Logging Demonstration
+
+python scripts/logging_demo.py
+
+### Logging Security
+
+Never log raw financial records, passwords, tokens,
+card details or customer PII.
+
+Redaction is a secondary protection mechanism,
+not permission to log sensitive data.
+
+### Production Strategy
+
+Production services emit JSON logs to standard error.
+Centralized log collection will be configured during
+the monitoring and infrastructure sprint.
 ## Maintainer
 
 Mahesh

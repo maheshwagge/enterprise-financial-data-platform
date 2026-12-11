@@ -25,3 +25,12 @@ snowflake:
 
 monitoring:
   metrics_port: 9090
+
+logging:
+  format: console
+  console_enabled: true
+  file_enabled: true
+  file_path: logs/efdeip.log
+  max_bytes: 10485760
+  backup_count: 5
+  include_exception_frames: true

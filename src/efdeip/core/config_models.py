@@ -145,9 +145,7 @@ class ObjectStorageConfig(ConfigurationModel):
         has_secret_key = bool(self.secret_key.get_secret_value())
 
         if has_access_key != has_secret_key:
-            raise ValueError(
-                "Object storage credentials must be supplied together."
-            )
+            raise ValueError("Object storage credentials must be supplied together.")
 
         return self
 
@@ -183,9 +181,7 @@ class RetryConfig(ConfigurationModel):
         """Validate retry delay ordering."""
 
         if self.max_delay_seconds < self.initial_delay_seconds:
-            raise ValueError(
-                "Maximum retry delay must not be below initial delay."
-            )
+            raise ValueError("Maximum retry delay must not be below initial delay.")
 
         return self
 
@@ -199,6 +195,42 @@ class MonitoringConfig(ConfigurationModel):
     health_check_interval_seconds: int = Field(default=30, ge=1)
 
 
+class LoggingConfig(ConfigurationModel):
+    """Central logging configuration."""
+
+    format: Literal["console", "json"] = "console"
+
+    console_enabled: bool = True
+    file_enabled: bool = False
+
+    file_path: str = Field(
+        default="logs/efdeip.log",
+        min_length=1,
+    )
+
+    max_bytes: int = Field(
+        default=10485760,
+        ge=1024,
+    )
+
+    backup_count: int = Field(
+        default=5,
+        ge=1,
+        le=100,
+    )
+
+    include_exception_frames: bool = False
+
+    @model_validator(mode="after")
+    def validate_handlers(self) -> Self:
+        """Require at least one logging destination."""
+
+        if not self.console_enabled and not self.file_enabled:
+            raise ValueError("At least one logging handler must be enabled.")
+
+        return self
+
+
 class Settings(BaseSettings):
     """Central validated platform settings."""
 
@@ -210,26 +242,20 @@ class Settings(BaseSettings):
         env_prefix="EFDEIP_INTERNAL_",
     )
 
-    application: ApplicationConfig = Field(
-        default_factory=ApplicationConfig
-    )
+    application: ApplicationConfig = Field(default_factory=ApplicationConfig)
 
     mysql: MySQLConfig = Field(default_factory=MySQLConfig)
     kafka: KafkaConfig = Field(default_factory=KafkaConfig)
 
-    object_storage: ObjectStorageConfig = Field(
-        default_factory=ObjectStorageConfig
-    )
+    object_storage: ObjectStorageConfig = Field(default_factory=ObjectStorageConfig)
 
-    snowflake: SnowflakeConfig = Field(
-        default_factory=SnowflakeConfig
-    )
+    snowflake: SnowflakeConfig = Field(default_factory=SnowflakeConfig)
 
     retry: RetryConfig = Field(default_factory=RetryConfig)
 
-    monitoring: MonitoringConfig = Field(
-        default_factory=MonitoringConfig
-    )
+    monitoring: MonitoringConfig = Field(default_factory=MonitoringConfig)
+
+    logging: LoggingConfig = Field(default_factory=LoggingConfig)
 
     @model_validator(mode="after")
     def validate_production_settings(self) -> Self:
@@ -239,23 +265,18 @@ class Settings(BaseSettings):
             return self
 
         if self.application.debug:
-            raise ValueError(
-                "Debug mode must be disabled in production."
-            )
+            raise ValueError("Debug mode must be disabled in production.")
 
         if not self.mysql.ssl_enabled:
-            raise ValueError(
-                "MySQL SSL must be enabled in production."
-            )
+            raise ValueError("MySQL SSL must be enabled in production.")
 
         if not self.object_storage.use_ssl:
-            raise ValueError(
-                "Object storage SSL must be enabled in production."
-            )
+            raise ValueError("Object storage SSL must be enabled in production.")
 
         if self.kafka.security_protocol not in {"SSL", "SASL_SSL"}:
-            raise ValueError(
-                "Kafka must use encrypted transport in production."
-            )
+            raise ValueError("Kafka must use encrypted transport in production.")
+
+        if self.logging.format != "json":
+            raise ValueError("Production logging must use JSON format.")
 
         return self
