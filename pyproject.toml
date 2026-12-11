@@ -1,0 +1,57 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "efdeip"
+version = "0.1.0"
+description = "Enterprise Financial Data Engineering and Intelligence Platform"
+readme = "README.md"
+requires-python = ">=3.13,<3.14"
+
+authors = [
+    { name = "Mahesh" }
+]
+
+dependencies = []
+
+[project.scripts]
+efdeip = "efdeip.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+addopts = "-ra --strict-markers"
+
+markers = [
+    "unit: isolated unit tests",
+    "integration: external service integration tests",
+    "contract: data contract validation tests",
+    "e2e: end-to-end pipeline tests",
+    "performance: performance and load tests",
+    "security: security validation tests"
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.coverage.run]
+source = ["efdeip"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+fail_under = 80

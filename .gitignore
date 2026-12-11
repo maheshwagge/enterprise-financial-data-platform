@@ -1,0 +1,120 @@
+# ========================================
+# Python
+# ========================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# ========================================
+# Secrets and environment variables
+# ========================================
+.env
+.env.*
+!.env.example
+
+secrets/
+credentials/
+*.pem
+*.key
+*.p12
+*.pfx
+
+# ========================================
+# Testing and code quality
+# ========================================
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+.tox/
+.nox/
+.ruff_cache/
+.mypy_cache/
+.hypothesis/
+
+# ========================================
+# Generated datasets
+# ========================================
+data/raw/
+data/processed/
+data/interim/
+data/external/
+artifacts/
+warehouse/
+spark-warehouse/
+checkpoints/
+
+# ========================================
+# Logs and temporary files
+# ========================================
+logs/
+*.log
+*.tmp
+*.temp
+*.pid
+tmp/
+
+# ========================================
+# Jupyter
+# ========================================
+.ipynb_checkpoints/
+
+# ========================================
+# IDE
+# ========================================
+.idea/
+.vscode/
+
+# ========================================
+# Operating system
+# ========================================
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ========================================
+# Terraform
+# ========================================
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+!*.example.tfvars
+crash.log
+tfplan
+
+# ========================================
+# Airflow
+# ========================================
+airflow.db
+airflow.cfg
+webserver_config.py
+
+# ========================================
+# dbt
+# ========================================
+dbt/target/
+dbt/dbt_packages/
+dbt/logs/
+profiles.yml
+
+# ========================================
+# Local infrastructure
+# ========================================
+docker-data/
+mysql-data/
+kafka-data/
+minio-data/
