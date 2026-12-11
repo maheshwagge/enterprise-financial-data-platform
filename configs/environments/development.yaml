@@ -1,0 +1,27 @@
+application:
+  environment: development
+  log_level: DEBUG
+  debug: true
+
+mysql:
+  host: "127.0.0.1"
+  port: 3307
+  pool_size: 5
+  max_overflow: 5
+  ssl_enabled: false
+
+kafka:
+  bootstrap_servers: "127.0.0.1:19092"
+  security_protocol: PLAINTEXT
+  schema_registry_url: "http://127.0.0.1:8081"
+
+object_storage:
+  endpoint_url: "http://127.0.0.1:9000"
+  use_ssl: false
+
+snowflake:
+  database: EFDEIP_DEV
+  warehouse: WH_INGESTION
+
+monitoring:
+  metrics_port: 9090
