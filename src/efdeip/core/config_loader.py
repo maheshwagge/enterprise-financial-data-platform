@@ -18,31 +18,23 @@ def load_yaml(path: Path) -> ConfigData:
     """Load a YAML file as a configuration dictionary."""
 
     if not path.is_file():
-        raise ConfigurationFileNotFoundError(
-            f"Configuration file not found: {path}"
-        )
+        raise ConfigurationFileNotFoundError(f"Configuration file not found: {path}")
 
     try:
         with path.open("r", encoding="utf-8") as file:
             data: Any = yaml.safe_load(file)
 
     except (OSError, UnicodeError, yaml.YAMLError):
-        raise ConfigurationParseError(
-            f"Unable to parse configuration file: {path}"
-        ) from None
+        raise ConfigurationParseError(f"Unable to parse configuration file: {path}") from None
 
     if data is None:
         return {}
 
     if not isinstance(data, dict):
-        raise ConfigurationParseError(
-            f"Configuration root must be a mapping: {path}"
-        )
+        raise ConfigurationParseError(f"Configuration root must be a mapping: {path}")
 
     if not all(isinstance(key, str) for key in data):
-        raise ConfigurationParseError(
-            f"Configuration keys must be strings: {path}"
-        )
+        raise ConfigurationParseError(f"Configuration keys must be strings: {path}")
 
     return dict(data)
 

@@ -21,9 +21,7 @@ def test_load_valid_yaml(tmp_path: Path) -> None:
         encoding="utf-8",
     )
 
-    assert load_yaml(path) == {
-        "mysql": {"port": 3307}
-    }
+    assert load_yaml(path) == {"mysql": {"port": 3307}}
 
 
 def test_load_empty_yaml(tmp_path: Path) -> None:
