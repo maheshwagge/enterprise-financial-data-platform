@@ -1,0 +1,25 @@
+application:
+  environment: staging
+  log_level: INFO
+  debug: false
+
+mysql:
+  port: 3306
+  pool_size: 10
+  max_overflow: 10
+  ssl_enabled: true
+
+kafka:
+  security_protocol: SASL_SSL
+
+object_storage:
+  endpoint_url: null
+  bronze_bucket: efdeip-staging-bronze
+  silver_bucket: efdeip-staging-silver
+  gold_bucket: efdeip-staging-gold
+  system_bucket: efdeip-staging-system
+  use_ssl: true
+
+snowflake:
+  database: EFDEIP_STAGING
+  warehouse: WH_INGESTION
