@@ -6,6 +6,7 @@ from pydantic import ValidationError
 from efdeip.core.config_models import (
     ApplicationConfig,
     KafkaConfig,
+    LoggingConfig,
     MySQLConfig,
     ObjectStorageConfig,
     RetryConfig,
@@ -45,29 +46,23 @@ def test_invalid_pool_size(pool_size: int) -> None:
 
 def test_invalid_log_level() -> None:
     with pytest.raises(ValidationError):
-        ApplicationConfig.model_validate(
-            {"log_level": "INVALID"}
-        )
+        ApplicationConfig.model_validate({"log_level": "INVALID"})
 
 
 def test_unknown_configuration_field() -> None:
     with pytest.raises(ValidationError):
-        MySQLConfig.model_validate(
-            {"unknown_field": "value"}
-        )
+        MySQLConfig.model_validate({"unknown_field": "value"})
 
 
 def test_configuration_is_immutable() -> None:
     config = MySQLConfig()
 
     with pytest.raises(ValidationError):
-        setattr(config, "port", 3307)
+        config.port = 3307
 
 
 def test_mysql_secret_is_masked() -> None:
-    config = MySQLConfig.model_validate(
-        {"password": "synthetic-test-secret"}
-    )
+    config = MySQLConfig.model_validate({"password": "synthetic-test-secret"})
 
     assert "synthetic-test-secret" not in repr(config)
     assert "synthetic-test-secret" not in config.model_dump_json()
@@ -79,20 +74,14 @@ def test_mysql_password_required() -> None:
 
 
 def test_mysql_password_available() -> None:
-    config = MySQLConfig.model_validate(
-        {"password": "synthetic-test-secret"}
-    )
+    config = MySQLConfig.model_validate({"password": "synthetic-test-secret"})
 
-    assert config.require_password().get_secret_value() == (
-        "synthetic-test-secret"
-    )
+    assert config.require_password().get_secret_value() == ("synthetic-test-secret")
 
 
 def test_incomplete_storage_credentials() -> None:
     with pytest.raises(ValidationError):
-        ObjectStorageConfig.model_validate(
-            {"access_key": "synthetic-key"}
-        )
+        ObjectStorageConfig.model_validate({"access_key": "synthetic-key"})
 
 
 def test_complete_storage_credentials() -> None:
@@ -117,9 +106,7 @@ def test_invalid_retry_delay() -> None:
 def test_production_rejects_insecure_mysql() -> None:
     with pytest.raises(ValidationError):
         Settings(
-            application=ApplicationConfig(
-                environment="production"
-            ),
+            application=ApplicationConfig(environment="production"),
             mysql=MySQLConfig(ssl_enabled=False),
         )
 
@@ -137,9 +124,7 @@ def test_production_rejects_debug_mode() -> None:
 def test_production_rejects_insecure_storage() -> None:
     with pytest.raises(ValidationError):
         Settings(
-            application=ApplicationConfig(
-                environment="production"
-            ),
+            application=ApplicationConfig(environment="production"),
             mysql=MySQLConfig(ssl_enabled=True),
             object_storage=ObjectStorageConfig(use_ssl=False),
         )
@@ -148,26 +133,33 @@ def test_production_rejects_insecure_storage() -> None:
 def test_production_rejects_insecure_kafka() -> None:
     with pytest.raises(ValidationError):
         Settings(
-            application=ApplicationConfig(
-                environment="production"
-            ),
+            application=ApplicationConfig(environment="production"),
             mysql=MySQLConfig(ssl_enabled=True),
-            kafka=KafkaConfig(
-                security_protocol="PLAINTEXT"
-            ),
+            kafka=KafkaConfig(security_protocol="PLAINTEXT"),
+        )
+
+
+def test_production_rejects_non_json_logging() -> None:
+    with pytest.raises(
+        ValidationError,
+        match=r"Production logging must use JSON format\.",
+    ):
+        Settings(
+            application=ApplicationConfig(environment="production"),
+            mysql=MySQLConfig(ssl_enabled=True),
+            kafka=KafkaConfig(security_protocol="SASL_SSL"),
+            object_storage=ObjectStorageConfig(use_ssl=True),
+            logging=LoggingConfig(format="console"),
         )
 
 
 def test_valid_production_configuration() -> None:
     settings = Settings(
-        application=ApplicationConfig(
-            environment="production"
-        ),
+        application=ApplicationConfig(environment="production"),
         mysql=MySQLConfig(ssl_enabled=True),
-        kafka=KafkaConfig(
-            security_protocol="SASL_SSL"
-        ),
+        kafka=KafkaConfig(security_protocol="SASL_SSL"),
         object_storage=ObjectStorageConfig(use_ssl=True),
+        logging=LoggingConfig(format="json"),
     )
 
     assert settings.application.environment == "production"

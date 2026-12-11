@@ -23,3 +23,9 @@ object_storage:
 snowflake:
   database: EFDEIP_STAGING
   warehouse: WH_INGESTION
+
+logging:
+  format: json
+  console_enabled: true
+  file_enabled: false
+  include_exception_frames: false
