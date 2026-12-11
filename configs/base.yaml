@@ -1,0 +1,54 @@
+application:
+  name: efdeip
+  version: "0.1.0"
+  environment: development
+  timezone: UTC
+  log_level: INFO
+  debug: false
+
+mysql:
+  host: "127.0.0.1"
+  port: 3306
+  database: efdeip_control
+  user: efdeip_app
+  pool_size: 5
+  max_overflow: 10
+  connect_timeout: 10
+  pool_recycle: 1800
+  ssl_enabled: false
+
+kafka:
+  bootstrap_servers: "127.0.0.1:19092"
+  client_id: efdeip
+  consumer_group: efdeip-consumer
+  security_protocol: PLAINTEXT
+  schema_registry_url: null
+  request_timeout_ms: 30000
+  enable_idempotence: true
+  compression_type: lz4
+
+object_storage:
+  endpoint_url: null
+  region: us-east-1
+  bronze_bucket: efdeip-bronze
+  silver_bucket: efdeip-silver
+  gold_bucket: efdeip-gold
+  system_bucket: efdeip-system
+  use_ssl: true
+
+snowflake:
+  database: EFDEIP_DEV
+  schema_name: RAW
+  login_timeout: 30
+
+retry:
+  max_attempts: 3
+  initial_delay_seconds: 1.0
+  max_delay_seconds: 60.0
+  jitter: true
+
+monitoring:
+  enabled: true
+  metrics_enabled: true
+  metrics_port: 9090
+  health_check_interval_seconds: 30

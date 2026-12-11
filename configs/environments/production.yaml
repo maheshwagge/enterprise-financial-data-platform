@@ -1,0 +1,38 @@
+application:
+  environment: production
+  log_level: INFO
+  debug: false
+
+mysql:
+  port: 3306
+  pool_size: 20
+  max_overflow: 20
+  connect_timeout: 15
+  ssl_enabled: true
+
+kafka:
+  security_protocol: SASL_SSL
+  request_timeout_ms: 60000
+  enable_idempotence: true
+
+object_storage:
+  endpoint_url: null
+  bronze_bucket: efdeip-prod-bronze
+  silver_bucket: efdeip-prod-silver
+  gold_bucket: efdeip-prod-gold
+  system_bucket: efdeip-prod-system
+  use_ssl: true
+
+snowflake:
+  database: EFDEIP_PROD
+  warehouse: WH_INGESTION
+
+retry:
+  max_attempts: 5
+  initial_delay_seconds: 2.0
+  max_delay_seconds: 120.0
+
+monitoring:
+  enabled: true
+  metrics_enabled: true
+  health_check_interval_seconds: 15

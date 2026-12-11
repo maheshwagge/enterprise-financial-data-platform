@@ -1,57 +1,258 @@
+# ============================================================
+# Build system
+# ============================================================
+
 [build-system]
-requires = ["setuptools>=69"]
+requires = ["setuptools>=69,<82"]
 build-backend = "setuptools.build_meta"
+
+# ============================================================
+# Project metadata
+# ============================================================
 
 [project]
 name = "efdeip"
 version = "0.1.0"
+
 description = "Enterprise Financial Data Engineering and Intelligence Platform"
+
 readme = "README.md"
+
 requires-python = ">=3.13,<3.14"
 
 authors = [
     { name = "Mahesh" }
 ]
 
-dependencies = []
+dependencies = [
+    "pydantic>=2.10,<3",
+    "pydantic-settings>=2.7,<3",
+    "PyYAML>=6.0.2,<7",
+    "python-dotenv>=1.0.1,<2",
+    "structlog>=24.4,<27",
+    "tenacity>=9.0,<10",
+]
+
+# ============================================================
+# CLI entry point
+# ============================================================
 
 [project.scripts]
 efdeip = "efdeip.cli:main"
 
+# ============================================================
+# Optional runtime capabilities
+# ============================================================
+
+[project.optional-dependencies]
+
+database = [
+    "sqlalchemy>=2.0.36,<3",
+    "pymysql>=1.1.1,<2",
+]
+
+# ============================================================
+# Development dependency groups
+# ============================================================
+
+[dependency-groups]
+
+test = [
+    "pytest>=8.3,<10",
+    "pytest-cov>=6,<8",
+    "pytest-mock>=3.14,<4",
+    "pytest-xdist>=3.6,<4",
+    "pytest-timeout>=2.3,<3",
+    "hypothesis>=6.120,<7",
+    "ruff>=0.9,<1",
+    "mypy>=1.14,<2",
+    "types-PyYAML>=6.0.12,<7",
+    "bandit[toml]>=1.8,<2",
+    "pip-audit>=2.7,<3",
+    "pre-commit>=4,<5",
+    "build>=1.2,<2",
+    "twine>=6,<7",
+    "pip-tools>=7.4,<8",
+]
+quality = [
+    "ruff>=0.9,<1",
+    "mypy>=1.14,<2",
+    "types-PyYAML>=6.0.12,<7",
+]
+
+security = [
+    "bandit>=1.8,<2",
+    "pip-audit>=2.7,<3",
+]
+
+packaging = [
+    "build>=1.2,<2",
+    "twine>=6,<7",
+]
+
+dev = [
+    { include-group = "test" },
+    { include-group = "quality" },
+    { include-group = "security" },
+    { include-group = "packaging" },
+    "pre-commit>=4,<5",
+]
+
+# ============================================================
+# Package discovery
+# ============================================================
+
 [tool.setuptools]
-package-dir = {"" = "src"}
+package-dir = { "" = "src" }
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
+
+# ============================================================
+# Pytest
+# ============================================================
+
 [tool.pytest.ini_options]
+
+minversion = "8.3"
+
 testpaths = ["tests"]
+
 python_files = ["test_*.py"]
+
 python_classes = ["Test*"]
+
 python_functions = ["test_*"]
-addopts = "-ra --strict-markers"
+
+addopts = [
+    "-ra",
+    "--strict-markers",
+    "--strict-config",
+]
+
+timeout = 30
 
 markers = [
     "unit: isolated unit tests",
     "integration: external service integration tests",
     "contract: data contract validation tests",
+    "data_quality: data quality validation tests",
+    "reconciliation: financial reconciliation tests",
     "e2e: end-to-end pipeline tests",
     "performance: performance and load tests",
-    "security: security validation tests"
+    "security: security validation tests",
+    "recovery: disaster recovery and fault tolerance tests",
 ]
 
+# ============================================================
+# Ruff
+# ============================================================
+
 [tool.ruff]
-target-version = "py312"
+
+target-version = "py313"
+
 line-length = 100
+
 src = ["src", "tests"]
 
+exclude = [
+    ".venv",
+    "build",
+    "dist",
+    "data",
+    "logs",
+    "notebooks",
+]
+
 [tool.ruff.lint]
-select = ["E", "F", "I", "B", "UP"]
+
+select = [
+    "E",
+    "F",
+    "I",
+    "B",
+    "UP",
+    "SIM",
+    "RUF",
+]
+
+[tool.ruff.format]
+
+quote-style = "double"
+
+indent-style = "space"
+
+line-ending = "lf"
+
+skip-magic-trailing-comma = false
+
+# ============================================================
+# mypy
+# ============================================================
+
+[tool.mypy]
+
+python_version = "3.13"
+
+files = ["src/efdeip"]
+
+strict = true
+
+warn_unused_configs = true
+
+warn_unreachable = true
+
+show_error_codes = true
+
+pretty = true
+
+ignore_missing_imports = false
+
+exclude = [
+    "^build/",
+    "^dist/",
+    "^\\.venv/",
+]
+
+# ============================================================
+# Coverage
+# ============================================================
 
 [tool.coverage.run]
+
 source = ["efdeip"]
+
 branch = true
 
+omit = [
+    "*/__pycache__/*",
+]
+
 [tool.coverage.report]
+
 show_missing = true
+
+skip_covered = false
+
 fail_under = 80
+
+precision = 2
+
+[tool.coverage.html]
+
+directory = "htmlcov"
+
+# ============================================================
+# Bandit
+# ============================================================
+
+[tool.bandit]
+
+exclude_dirs = [
+    ".venv",
+    "tests",
+    "build",
+    "dist",
+]

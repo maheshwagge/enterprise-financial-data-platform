@@ -1,0 +1,39 @@
+pipeline_name: mysql_transactions_batch
+enabled: true
+
+source:
+  type: mysql
+  database: payments_db
+  table: transactions
+
+extraction:
+  strategy: incremental
+  batch_size: 10000
+  watermark_column: updated_at
+  cursor_column: transaction_id
+  overlap_seconds: 300
+
+destination:
+  layer: bronze
+  format: parquet
+  path: mysql/transactions
+  compression: snappy
+  partition_columns:
+    - ingestion_date
+
+quality:
+  schema_validation: true
+  reconciliation_enabled: true
+  quarantine_enabled: true
+
+retry:
+  max_attempts: 3
+  initial_delay_seconds: 5
+  max_delay_seconds: 60
+  jitter: true
+
+schedule:
+  cron: "*/5 * * * *"
+  timezone: UTC
+
+freshness_sla_seconds: 900
