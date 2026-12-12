@@ -31,6 +31,29 @@ BUCKET_SETTINGS = (
     "S3_SYSTEM_BUCKET",
 )
 
+STORAGE_WRITE_MAX_ATTEMPTS = 8
+
+STORAGE_WRITE_INITIAL_DELAY = 3.0
+
+STORAGE_WRITE_MAX_DELAY = 10.0
+
+TRANSIENT_STORAGE_STATUS_CODES = frozenset(
+    {
+        429,
+        500,
+        502,
+        503,
+        504,
+    }
+)
+
+TRANSIENT_STORAGE_EXCEPTIONS = (
+    ConnectionClosedError,
+    ConnectTimeoutError,
+    EndpointConnectionError,
+    ReadTimeoutError,
+)
+
 
 class StorageBootstrap:
     """Manage local object storage initialization."""
@@ -195,45 +218,33 @@ class StorageBootstrap:
             client.close()
 
     def validate_application_access(self) -> None:
-        """Verify application read and write access."""
+        """Validate application storage permissions."""
 
         client = self.create_client()
 
-        for bucket in self.buckets:
-            client.list_objects_v2(
-                Bucket=bucket,
-                MaxKeys=1,
-            )
+        try:
+            for bucket in self.buckets:
+                client.list_objects_v2(
+                    Bucket=bucket,
+                    MaxKeys=1,
+                )
 
-            print(f"[PASS] List access: {bucket}")
+                print(f"[PASS] List access: {bucket}")
 
-        bucket = self.require("S3_SYSTEM_BUCKET")
+        finally:
+            client.close()
+
+        bucket = self.buckets[-1]
 
         key = "smoke/infrastructure.txt"
 
         payload = b"EFDEIP S3 infrastructure smoke test"
 
-        client.put_object(
-            Bucket=bucket,
-            Key=key,
-            Body=payload,
-            ContentType="text/plain",
+        self.wait_for_write_readiness(
+            bucket=bucket,
+            key=key,
+            payload=payload,
         )
-
-        response = client.get_object(
-            Bucket=bucket,
-            Key=key,
-        )
-
-        body = response["Body"]
-
-        try:
-            actual = body.read()
-        finally:
-            body.close()
-
-        if actual != payload:
-            raise RuntimeError("S3 object content verification failed.")
 
         print("[PASS] Application read/write verification.")
 
@@ -295,6 +306,98 @@ class StorageBootstrap:
             admin.delete_bucket(Bucket=probe_bucket)
 
             raise RuntimeError("SECURITY FAILURE: Application created an unauthorized bucket.")
+
+    def wait_for_write_readiness(
+        self,
+        *,
+        bucket: str,
+        key: str,
+        payload: bytes,
+        max_attempts: int = STORAGE_WRITE_MAX_ATTEMPTS,
+        initial_delay: float = STORAGE_WRITE_INITIAL_DELAY,
+        max_delay: float = STORAGE_WRITE_MAX_DELAY,
+    ) -> None:
+        """Verify object storage write and read readiness."""
+
+        if max_attempts < 1:
+            raise ValueError("max_attempts must be positive.")
+
+        if initial_delay <= 0 or max_delay <= 0:
+            raise ValueError("Retry delays must be positive.")
+
+        started_at = time.monotonic()
+        delay = min(initial_delay, max_delay)
+
+        last_error: Exception | None = None
+
+        print("[INFO] Waiting for S3 data-plane readiness...")
+
+        client = self.create_client()
+
+        try:
+            for attempt in range(1, max_attempts + 1):
+                try:
+                    client.put_object(
+                        Bucket=bucket,
+                        Key=key,
+                        Body=payload,
+                        ContentType="text/plain",
+                    )
+
+                    response = client.get_object(
+                        Bucket=bucket,
+                        Key=key,
+                    )
+
+                    body = response["Body"]
+
+                    try:
+                        actual_payload = body.read()
+                    finally:
+                        body.close()
+
+                    if actual_payload != payload:
+                        raise RuntimeError("Storage readiness payload mismatch.")
+
+                    elapsed = time.monotonic() - started_at
+
+                    print(
+                        f"[PASS] S3 data-plane ready after {elapsed:.2f}s ({attempt} attempt(s))."
+                    )
+
+                    return
+
+                except TRANSIENT_STORAGE_EXCEPTIONS as exc:
+                    last_error = exc
+
+                except ClientError as exc:
+                    status_code = exc.response.get("ResponseMetadata", {}).get("HTTPStatusCode")
+
+                    if status_code not in TRANSIENT_STORAGE_STATUS_CODES:
+                        raise
+
+                    last_error = exc
+
+                if attempt == max_attempts:
+                    break
+
+                print(
+                    f"[WAIT] S3 data-plane attempt "
+                    f"{attempt}/{max_attempts}: "
+                    f"{type(last_error).__name__}. "
+                    f"Retrying in {delay:.1f}s."
+                )
+
+                time.sleep(delay)
+
+                delay = min(delay * 2, max_delay)
+
+            raise TimeoutError(
+                f"S3 data-plane readiness failed after {max_attempts} attempts."
+            ) from last_error
+
+        finally:
+            client.close()
 
 
 def main() -> int:
