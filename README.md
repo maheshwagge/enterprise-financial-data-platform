@@ -93,6 +93,15 @@ py -3.12 -m venv .venv
 
 The initial health command validates the Python runtime only. External infrastructure health checks will be implemented in subsequent modules.
 
+## Local Storage Bootstrap
+
+Install the storage dependencies into the project environment before running the S3-compatible storage bootstrap:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -e ".[storage]"
+.\.venv\Scripts\python.exe scripts\infrastructure\storage_bootstrap.py
+```
+
 ## Configuration
 
 The `.env.example` file defines the proposed configuration interface.

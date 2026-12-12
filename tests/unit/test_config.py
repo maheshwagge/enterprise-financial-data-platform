@@ -63,7 +63,7 @@ def test_default_environment(config_dir: Path) -> None:
 def test_development_mysql_port(config_dir: Path) -> None:
     settings = load_settings(config_dir, "development")
 
-    assert settings.mysql.port == 3307
+    assert settings.mysql.port == 3309
 
 
 def test_staging_environment(config_dir: Path) -> None:
@@ -214,13 +214,13 @@ def test_settings_cache_clear(config_dir: Path) -> None:
 def test_environment_mapping() -> None:
     result = environment_to_config(
         {
-            "MYSQL_PORT": "3307",
+            "MYSQL_PORT": "3309",
             "LOG_LEVEL": "DEBUG",
         }
     )
 
     assert result == {
-        "mysql": {"port": "3307"},
+        "mysql": {"port": "3309"},
         "application": {"log_level": "DEBUG"},
     }
 

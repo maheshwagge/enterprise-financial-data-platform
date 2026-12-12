@@ -7,7 +7,13 @@ services:
   # ==========================================================
 
   mysql:
-    image: ${MYSQL_IMAGE:-mysql:8.4.5}
+    image: efdeip/mysql:8.4.5
+
+    build:
+      context: ./mysql
+      dockerfile: Dockerfile
+      args:
+        MYSQL_BASE_IMAGE: ${MYSQL_IMAGE:-mysql:8.4.5}
 
     restart: unless-stopped
 
@@ -23,7 +29,6 @@ services:
 
     volumes:
       - mysql_data:/var/lib/mysql
-      - ./mysql/conf.d/mysql.cnf:/etc/mysql/conf.d/efdeip.cnf:ro
       - ./mysql/init:/docker-entrypoint-initdb.d:ro
 
     networks:
