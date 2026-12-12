@@ -88,14 +88,14 @@ def test_nested_dictionary_redaction() -> None:
     value = {
         "connection": {
             "password": "synthetic-password",
-            "port": 3307,
+            "port": 3309,
         }
     }
 
     result = redact_value(value)
 
     assert result["connection"]["password"] == REDACTED
-    assert result["connection"]["port"] == 3307
+    assert result["connection"]["port"] == 3309
 
 
 def test_nested_list_redaction() -> None:

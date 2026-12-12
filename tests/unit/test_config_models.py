@@ -58,7 +58,7 @@ def test_configuration_is_immutable() -> None:
     config = MySQLConfig()
 
     with pytest.raises(ValidationError):
-        config.port = 3307
+        config.port = 3309
 
 
 def test_mysql_secret_is_masked() -> None:

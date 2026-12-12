@@ -9,9 +9,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 ENV_FILE = PROJECT_ROOT / ".env"
 
-OUTPUT_FILE = (
-    PROJECT_ROOT / "secrets" / "seaweedfs-s3.json"
-)
+OUTPUT_FILE = PROJECT_ROOT / "secrets" / "seaweedfs-s3.json"
 
 BUCKET_SETTINGS = (
     "S3_BRONZE_BUCKET",
@@ -33,9 +31,7 @@ def main() -> int:
         value = config.get(key)
 
         if not value or not value.strip():
-            raise ValueError(
-                f"Missing required setting: {key}"
-            )
+            raise ValueError(f"Missing required setting: {key}")
 
         return value
 
@@ -46,34 +42,21 @@ def main() -> int:
     app_secret_key = require("S3_SECRET_KEY")
 
     if admin_access_key == app_access_key:
-        raise ValueError(
-            "Administrator and application identities "
-            "must be different."
-        )
+        raise ValueError("Administrator and application identities must be different.")
 
     if admin_secret_key == app_secret_key:
-        raise ValueError(
-            "Administrator and application secrets "
-            "must be different."
-        )
+        raise ValueError("Administrator and application secrets must be different.")
 
     if min(len(admin_secret_key), len(app_secret_key)) < 16:
-        raise ValueError(
-            "Storage secrets must contain at least 16 characters."
-        )
+        raise ValueError("Storage secrets must contain at least 16 characters.")
 
-    buckets = [
-        require(setting)
-        for setting in BUCKET_SETTINGS
-    ]
+    buckets = [require(setting) for setting in BUCKET_SETTINGS]
 
     if len(set(buckets)) != len(buckets):
         raise ValueError("Bucket names must be unique.")
 
     app_actions = [
-        f"{action}:{bucket}"
-        for bucket in buckets
-        for action in ("Read", "Write", "List")
+        f"{action}:{bucket}" for bucket in buckets for action in ("Read", "Write", "List")
     ]
 
     identities = {

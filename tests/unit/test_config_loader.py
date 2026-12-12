@@ -17,11 +17,11 @@ def test_load_valid_yaml(tmp_path: Path) -> None:
     path = tmp_path / "config.yaml"
 
     path.write_text(
-        "mysql:\n  port: 3307\n",
+        "mysql:\n  port: 3309\n",
         encoding="utf-8",
     )
 
-    assert load_yaml(path) == {"mysql": {"port": 3307}}
+    assert load_yaml(path) == {"mysql": {"port": 3309}}
 
 
 def test_load_empty_yaml(tmp_path: Path) -> None:
@@ -70,26 +70,26 @@ def test_deep_merge_nested_values() -> None:
 
     override = {
         "mysql": {
-            "port": 3307,
+            "port": 3309,
         }
     }
 
     assert deep_merge(base, override) == {
         "mysql": {
             "host": "localhost",
-            "port": 3307,
+            "port": 3309,
         }
     }
 
 
 def test_deep_merge_does_not_mutate_inputs() -> None:
     base = {"mysql": {"port": 3306}}
-    override = {"mysql": {"port": 3307}}
+    override = {"mysql": {"port": 3309}}
 
     deep_merge(base, override)
 
     assert base["mysql"]["port"] == 3306
-    assert override["mysql"]["port"] == 3307
+    assert override["mysql"]["port"] == 3309
 
 
 def test_deep_merge_adds_new_keys() -> None:
@@ -114,8 +114,8 @@ def test_deep_merge_replaces_lists() -> None:
 def test_deep_merge_replaces_scalar() -> None:
     assert deep_merge(
         {"port": 3306},
-        {"port": 3307},
-    ) == {"port": 3307}
+        {"port": 3309},
+    ) == {"port": 3309}
 
 
 def test_deep_merge_supports_null_override() -> None:

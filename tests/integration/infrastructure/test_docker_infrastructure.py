@@ -34,11 +34,9 @@ COMPOSE_COMMAND = [
     "--env-file",
     str(PROJECT_ROOT / ".env"),
     "--file",
-    str(
-        PROJECT_ROOT
-        / "infrastructure/docker/compose.yaml"
-    ),
+    str(PROJECT_ROOT / "infrastructure/docker/compose.yaml"),
 ]
+
 
 def get_port(setting: str, default_port: int) -> int:
     """Resolve and validate an infrastructure host port."""
@@ -57,16 +55,13 @@ def get_port(setting: str, default_port: int) -> int:
     try:
         port = int(value)
     except ValueError as exc:
-        raise ValueError(
-            f"Invalid port configuration for {setting}: {value}"
-        ) from exc
+        raise ValueError(f"Invalid port configuration for {setting}: {value}") from exc
 
     if not 1 <= port <= 65535:
-        raise ValueError(
-            f"Port for {setting} must be between 1 and 65535"
-        )
+        raise ValueError(f"Port for {setting} must be between 1 and 65535")
 
     return port
+
 
 @pytest.mark.parametrize(
     ("setting", "default_port"),
@@ -90,6 +85,7 @@ def test_host_port(
         timeout=5,
     ):
         pass
+
 
 @pytest.mark.parametrize(
     "service",
@@ -130,6 +126,7 @@ def test_container_health(service: str) -> None:
 
     assert health.stdout.strip() == "healthy"
 
+
 def test_seaweedfs_running() -> None:
     """Verify the storage container is running."""
 
@@ -150,12 +147,13 @@ def test_seaweedfs_running() -> None:
 
     assert result.stdout.strip()
 
+
 def test_mysql_authenticated_query() -> None:
     """Verify MySQL application credentials."""
 
     command = (
         'MYSQL_PWD="$MYSQL_PASSWORD" '
-        'mysql -h 127.0.0.1 '
+        "mysql -h 127.0.0.1 "
         '-u "$MYSQL_USER" '
         '"$MYSQL_DATABASE" '
         '-N -e "SELECT 1"'
@@ -179,6 +177,7 @@ def test_mysql_authenticated_query() -> None:
 
     assert result.stdout.strip() == "1"
 
+
 def test_kafka_metadata() -> None:
     """Verify Kafka metadata connectivity."""
 
@@ -201,6 +200,7 @@ def test_kafka_metadata() -> None:
 
     assert result.returncode == 0
 
+
 def test_schema_registry() -> None:
     """Verify Schema Registry REST connectivity."""
 
@@ -215,6 +215,7 @@ def test_schema_registry() -> None:
 
     assert isinstance(subjects, list)
 
+
 @pytest.mark.timeout(180)
 def test_storage_access_and_security() -> None:
     """Verify authenticated S3 operations."""
@@ -222,10 +223,7 @@ def test_storage_access_and_security() -> None:
     result = subprocess.run(
         [
             sys.executable,
-            str(
-                PROJECT_ROOT
-                / "scripts/infrastructure/storage_bootstrap.py"
-            ),
+            str(PROJECT_ROOT / "scripts/infrastructure/storage_bootstrap.py"),
             "--check-only",
         ],
         cwd=PROJECT_ROOT,
@@ -239,7 +237,4 @@ def test_storage_access_and_security() -> None:
 
     assert "[PASS] Invalid credentials rejected" in result.stdout
 
-    assert (
-        "[PASS] Unauthorized bucket creation rejected"
-        in result.stdout
-    )
+    assert "[PASS] Unauthorized bucket creation rejected" in result.stdout
