@@ -1,0 +1,255 @@
+name: efdeip
+
+services:
+
+  # ==========================================================
+  # MySQL
+  # ==========================================================
+
+  mysql:
+    image: ${MYSQL_IMAGE:-mysql:8.4.5}
+
+    restart: unless-stopped
+
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Required}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-efdeip_control}
+      MYSQL_USER: ${MYSQL_USER:-efdeip_app}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Required}
+      TZ: UTC
+
+    ports:
+      - "127.0.0.1:${MYSQL_PORT:-3309}:3306"
+
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./mysql/conf.d/mysql.cnf:/etc/mysql/conf.d/efdeip.cnf:ro
+      - ./mysql/init:/docker-entrypoint-initdb.d:ro
+
+    networks:
+      - network
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          MYSQL_PWD="$$MYSQL_PASSWORD"
+          mysql
+          --protocol=TCP
+          -h 127.0.0.1
+          -u "$$MYSQL_USER"
+          "$$MYSQL_DATABASE"
+          -e "SELECT 1"
+          >/dev/null 2>&1
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 60s
+
+    mem_limit: 1g
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # ==========================================================
+  # Apache Kafka — KRaft
+  # ==========================================================
+
+  kafka:
+    image: ${KAFKA_IMAGE:-apache/kafka:3.9.1}
+
+    restart: unless-stopped
+
+    environment:
+      CLUSTER_ID: ${KAFKA_CLUSTER_ID:?Required}
+
+      KAFKA_NODE_ID: 1
+
+      KAFKA_PROCESS_ROLES: broker,controller
+
+      KAFKA_LISTENERS: INTERNAL://0.0.0.0:9092,EXTERNAL://0.0.0.0:19092,CONTROLLER://0.0.0.0:9093
+
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092,EXTERNAL://127.0.0.1:${KAFKA_HOST_PORT:-19092}
+
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+
+      KAFKA_NUM_PARTITIONS: 3
+
+      KAFKA_DEFAULT_REPLICATION_FACTOR: 1
+
+      KAFKA_MIN_INSYNC_REPLICAS: 1
+
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+
+      KAFKA_LOG_RETENTION_HOURS: 72
+
+      KAFKA_LOG_SEGMENT_BYTES: 134217728
+
+      KAFKA_HEAP_OPTS: "-Xms512m -Xmx512m"
+
+    ports:
+      - "127.0.0.1:${KAFKA_HOST_PORT:-19092}:19092"
+
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+
+    networks:
+      - network
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          KAFKA_HEAP_OPTS="-Xms64m -Xmx128m"
+          /opt/kafka/bin/kafka-topics.sh
+          --bootstrap-server kafka:9092
+          --list
+      interval: 45s
+      timeout: 40s
+      retries: 5
+      start_period: 120s
+
+    mem_limit: 1536m
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # ==========================================================
+  # Schema Registry
+  # ==========================================================
+
+  schema-registry:
+    image: ${SCHEMA_REGISTRY_IMAGE:-confluentinc/cp-schema-registry:7.9.1}
+
+    restart: unless-stopped
+
+    depends_on:
+      kafka:
+        condition: service_healthy
+
+    environment:
+      SCHEMA_REGISTRY_HOST_NAME: schema-registry
+
+      SCHEMA_REGISTRY_LISTENERS: http://0.0.0.0:8081
+
+      SCHEMA_REGISTRY_KAFKASTORE_BOOTSTRAP_SERVERS: PLAINTEXT://kafka:9092
+
+      SCHEMA_REGISTRY_KAFKASTORE_TOPIC: _schemas
+
+      SCHEMA_REGISTRY_KAFKASTORE_TOPIC_REPLICATION_FACTOR: 1
+
+      SCHEMA_REGISTRY_SCHEMA_COMPATIBILITY_LEVEL: backward
+
+      SCHEMA_REGISTRY_HEAP_OPTS: "-Xms256m -Xmx512m"
+
+    ports:
+      - "127.0.0.1:${SCHEMA_REGISTRY_PORT:-8081}:8081"
+
+    networks:
+      - network
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - curl -fsS http://127.0.0.1:8081/subjects >/dev/null
+      interval: 15s
+      timeout: 5s
+      retries: 15
+      start_period: 60s
+
+    mem_limit: 1g
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # ==========================================================
+  # SeaweedFS S3-compatible object storage
+  # ==========================================================
+
+  seaweedfs:
+    image: ${SEAWEEDFS_IMAGE:?Required}
+
+    restart: unless-stopped
+
+    entrypoint:
+      - weed
+
+    command:
+      - server
+      - -dir=/data
+      - -ip=seaweedfs
+      - -ip.bind=0.0.0.0
+      - -master.port=9333
+      - -master.volumeSizeLimitMB=256
+      - -volume.port=8080
+      - -filer
+      - -filer.port=8888
+      - -s3
+      - -s3.port=8333
+      - -s3.config=/etc/seaweedfs/s3.json
+
+    ports:
+      - "127.0.0.1:${S3_HOST_PORT:-9000}:8333"
+
+    volumes:
+      - seaweedfs_data:/data
+
+      - type: bind
+        source: ../../secrets/seaweedfs-s3.json
+        target: /etc/seaweedfs/s3.json
+        read_only: true
+        bind:
+          create_host_path: false
+
+    networks:
+      - network
+
+    mem_limit: 1g
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+# ============================================================
+# Persistent volumes
+# ============================================================
+
+volumes:
+  mysql_data:
+  kafka_data:
+  seaweedfs_data:
+
+# ============================================================
+# Isolated network
+# ============================================================
+
+networks:
+  network:
+    driver: bridge
