@@ -1,6 +1,7 @@
 """Verify EFDEIP MySQL connectivity."""
-from pathlib import Path
+
 from dataclasses import asdict
+from pathlib import Path
 
 from efdeip.core.config import get_settings
 from efdeip.core.logger import get_logger
@@ -11,8 +12,10 @@ from efdeip.database.repository import (
     InfrastructureMetadataRepository,
 )
 from efdeip.database.url_builder import build_mysql_url
+
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 CONFIG_DIR = PROJECT_ROOT / "configs"
+
 
 def main() -> int:
     settings = get_settings(config_dir=CONFIG_DIR)
