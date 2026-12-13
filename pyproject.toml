@@ -50,7 +50,8 @@ efdeip = "efdeip.cli:main"
 
 database = [
     "sqlalchemy>=2.0.36,<3",
-    "pymysql>=1.1.1,<2",
+    "pymysql[rsa]>=1.1.1,<2",
+    "types-PyMySQL>=1.1,<2",
 ]
 
 # ============================================================
@@ -69,6 +70,7 @@ test = [
     "ruff>=0.9,<1",
     "mypy>=1.14,<2",
     "types-PyYAML>=6.0.12,<7",
+    "types-PyMySQL>=1.1,<2",
     "bandit[toml]>=1.8,<2",
     "pip-audit>=2.7,<3",
     "pre-commit>=4,<5",
@@ -109,7 +111,8 @@ package-dir = { "" = "src" }
 
 [tool.setuptools.packages.find]
 where = ["src"]
-
+[tool.setuptools.package-data]
+efdeip = ["py.typed"]
 
 # ============================================================
 # Pytest
@@ -197,7 +200,7 @@ skip-magic-trailing-comma = false
 [tool.mypy]
 
 python_version = "3.13"
-
+mypy_path = ["src"]
 files = ["src/efdeip"]
 
 strict = true
