@@ -232,6 +232,140 @@ not permission to log sensitive data.
 Production services emit JSON logs to standard error.
 Centralized log collection will be configured during
 the monitoring and infrastructure sprint.
+
+
+# EFDEIP Database Connectivity Architecture
+
+## 1. Document Information
+
+- Project: EFDEIP
+- Sprint: 2
+- User Story: US-014
+- Module: 2.6
+- Status: Development validation
+
+## 2. Objective
+
+Provide a reusable, secure and resilient database
+connectivity framework for financial data pipelines.
+
+## 3. Technology Stack
+
+- Python 3.13.12
+- MySQL 8.4.5
+- SQLAlchemy
+- PyMySQL
+- Pydantic
+- Tenacity
+- Pytest
+- Docker Compose
+
+## 4. Component Architecture
+
+| Component | Responsibility |
+|---|---|
+| url_builder.py | Database URL construction |
+| engine.py | Engine and pool configuration |
+| connection.py | Connection lifecycle |
+| session.py | ORM session management |
+| transaction.py | Transaction boundaries |
+| executor.py | Query and bulk execution |
+| retry.py | Bounded transient retries |
+| repository.py | Data access abstraction |
+| health.py | Database health inspection |
+| metrics.py | Connection pool metrics |
+| exceptions.py | Database exception hierarchy |
+
+## 5. Connection Management
+
+The database engine is reusable within an application
+process.
+
+Connections and sessions must not be shared across
+concurrent workers.
+
+Connections are returned to the pool after use.
+
+Pool pre-ping detects stale connections during checkout.
+
+## 6. Transaction Management
+
+Transactions commit after successful execution and
+roll back when exceptions occur.
+
+Bulk operations use a single transaction across all
+batches.
+
+Database retries must not blindly repeat writes when
+the previous transaction outcome is unknown.
+
+## 7. Security Controls
+
+- Externalized credentials
+- Password masking
+- Parameterized SQL
+- Hidden SQL parameters
+- Disabled SQL echo
+- Non-root application accounts
+- Local development network restrictions
+- TLS certificate verification support
+
+Production TLS connectivity and least-privilege
+role provisioning require additional validation.
+
+## 8. Retry Strategy
+
+Transient connection and concurrency failures may
+be retried using bounded exponential backoff.
+
+Permanent authentication, SQL syntax and integrity
+errors are not retried automatically.
+
+Only explicitly safe or idempotent operations
+should be retried.
+
+## 9. Financial Data Integrity
+
+Financial amounts must use DECIMAL database types
+and Python Decimal objects.
+
+Bulk transactions must preserve atomicity.
+
+Data reconciliation must verify record counts and
+financial aggregates.
+
+## 10. Testing Strategy
+
+- Unit testing with SQLite and mocks
+- MySQL integration testing
+- Security testing
+- Connection pool recovery testing
+- Controlled infrastructure outage testing
+
+Minimum unit coverage: 80%.
+
+Actual test results must be recorded from the
+executed validation reports.
+
+## 11. Known Limitations
+
+- Production TLS validation is pending.
+- Production database roles are pending.
+- Large-scale performance benchmarking is pending.
+- Database schema migration tooling is pending.
+- Automatic secret rotation is pending.
+
+## 12. Future Extensions
+
+- MySQL source extractors
+- Incremental extraction
+- Watermark repositories
+- Pipeline metadata repositories
+- Database schema migrations
+- Snowflake connectivity
+- CDC integration
+- Database performance monitoring
+
 ## Maintainer
 
 Mahesh
