@@ -36,3 +36,9 @@ monitoring:
   enabled: true
   metrics_enabled: true
   health_check_interval_seconds: 15
+
+logging:
+  format: json
+  console_enabled: true
+  file_enabled: false
+  include_exception_frames: false

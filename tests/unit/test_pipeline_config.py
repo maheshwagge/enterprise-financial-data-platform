@@ -19,12 +19,7 @@ pytestmark = pytest.mark.unit
 def test_load_transaction_pipeline(
     project_root: Path,
 ) -> None:
-    pipeline = load_pipeline_config(
-        project_root
-        / "configs"
-        / "pipelines"
-        / "transactions.yaml"
-    )
+    pipeline = load_pipeline_config(project_root / "configs" / "pipelines" / "transactions.yaml")
 
     assert pipeline.pipeline_name == "mysql_transactions_batch"
     assert pipeline.source.type == "mysql"
@@ -110,9 +105,7 @@ def test_destination_partition_columns() -> None:
         partition_columns=("ingestion_date",),
     )
 
-    assert destination.partition_columns == (
-        "ingestion_date",
-    )
+    assert destination.partition_columns == ("ingestion_date",)
 
 
 def test_invalid_pipeline_file(tmp_path: Path) -> None:

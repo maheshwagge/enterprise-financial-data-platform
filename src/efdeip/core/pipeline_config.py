@@ -24,12 +24,8 @@ class SourceConfig(ConfigurationModel):
     def validate_mysql_source(self) -> Self:
         """Require database and table for MySQL sources."""
 
-        if self.type == "mysql" and not (
-            self.database and self.table
-        ):
-            raise ValueError(
-                "MySQL sources require database and table."
-            )
+        if self.type == "mysql" and not (self.database and self.table):
+            raise ValueError("MySQL sources require database and table.")
 
         return self
 
@@ -53,12 +49,8 @@ class ExtractionConfig(ConfigurationModel):
     def validate_incremental_strategy(self) -> Self:
         """Require composite cursor fields for incremental loads."""
 
-        if self.strategy == "incremental" and not (
-            self.watermark_column and self.cursor_column
-        ):
-            raise ValueError(
-                "Incremental extraction requires watermark and cursor columns."
-            )
+        if self.strategy == "incremental" and not (self.watermark_column and self.cursor_column):
+            raise ValueError("Incremental extraction requires watermark and cursor columns.")
 
         return self
 
@@ -110,13 +102,9 @@ class PipelineConfig(ConfigurationModel):
     extraction: ExtractionConfig
     destination: DestinationConfig
 
-    quality: QualityConfig = Field(
-        default_factory=QualityConfig
-    )
+    quality: QualityConfig = Field(default_factory=QualityConfig)
 
-    retry: RetryConfig = Field(
-        default_factory=RetryConfig
-    )
+    retry: RetryConfig = Field(default_factory=RetryConfig)
 
     schedule: ScheduleConfig
 
@@ -136,8 +124,7 @@ def load_pipeline_config(path: Path) -> PipelineConfig:
 
     except ValidationError as error:
         locations = [
-            ".".join(str(part) for part in item["loc"])
-            or "pipeline"
+            ".".join(str(part) for part in item["loc"]) or "pipeline"
             for item in error.errors(
                 include_url=False,
                 include_context=False,
@@ -146,6 +133,5 @@ def load_pipeline_config(path: Path) -> PipelineConfig:
         ]
 
         raise PipelineConfigurationError(
-            "Invalid pipeline configuration fields: "
-            + ", ".join(locations)
+            "Invalid pipeline configuration fields: " + ", ".join(locations)
         ) from None

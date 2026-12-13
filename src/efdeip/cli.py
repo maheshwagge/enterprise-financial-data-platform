@@ -5,14 +5,13 @@ import json
 import platform
 import sys
 from datetime import UTC, datetime
-from typing import Final, Literal, TypedDict
 from pathlib import Path
+from typing import Final, Literal, TypedDict
 
+from efdeip import __version__
 from efdeip.core.config import get_settings
 from efdeip.core.exceptions import ConfigurationError
 from efdeip.core.pipeline_config import load_pipeline_config
-
-from efdeip import __version__
 
 SUPPORTED_PYTHON_VERSION: Final = (3, 13)
 

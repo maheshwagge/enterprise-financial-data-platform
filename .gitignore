@@ -65,6 +65,8 @@ logs/
 *.temp
 *.pid
 tmp/
+logs/*.log
+logs/*.log.*
 
 # ========================================
 # Jupyter
